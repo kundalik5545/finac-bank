@@ -1,12 +1,10 @@
 generator client {
-  provider = "prisma-client-js"
-  output   = "../lib/generated/prisma"
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
 }
 
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
+  provider = "postgresql"
 }
 
 model Category {
@@ -31,18 +29,19 @@ model Category {
 }
 
 model SubCategory {
-  id           String        @id @default(uuid())
-  name         String
-  color        String?
-  icon         String?
-  userId       String?
-  categoryId   String
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
-  category     Category      @relation(fields: [categoryId], references: [id])
-  user         User?         @relation(fields: [userId], references: [id])
-  transactions Transaction[]
-  investments  Investment[]
+  id                    String                 @id @default(uuid())
+  name                  String
+  color                 String?
+  icon                  String?
+  userId                String?
+  categoryId            String
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+  category              Category               @relation(fields: [categoryId], references: [id])
+  user                  User?                  @relation(fields: [userId], references: [id])
+  transactions          Transaction[]
+  investments           Investment[]
+  recurringTransactions RecurringTransaction[]
 
   @@index([categoryId, userId])
 }
@@ -64,41 +63,41 @@ model BankAccount {
   updatedAt             DateTime               @updatedAt
   accountBalances       AccountBalance[]
   user                  User                   @relation(fields: [userId], references: [id])
-  recurringTransactions RecurringTransaction[]
   transactions          Transaction[]
+  recurringTransactions RecurringTransaction[]
 
   @@index([userId])
 }
 
 model Transaction {
-  id                     String                @id @default(uuid())
-  amount                 Decimal               @db.Decimal(65, 4)
-  currency               Currency
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  amount                 Decimal           @db.Decimal(65, 4)
   type                   TransactionType
-  status                 TransactionStatus     @default(PENDING)
+  status                 TransactionStatus @default(PENDING)
   date                   DateTime
   description            String?
-  comments               String?
-  isActive               Boolean               @default(true)
-  createdAt              DateTime              @default(now())
-  updatedAt              DateTime              @updatedAt
+  currency               Currency
+  isActive               Boolean           @default(true)
   userId                 String
-  bankAccountId          String
+  bankAccountId          String?
   categoryId             String?
   subCategoryId          String?
   recurringTransactionId String?
   paymentMethod          PaymentMethod?
-  externalId             String?
+  transactionId          String?
   budgetId               String?
-  bankAccount            BankAccount           @relation(fields: [bankAccountId], references: [id])
-  budget                 Budget?               @relation(fields: [budgetId], references: [id])
-  category               Category?             @relation(fields: [categoryId], references: [id])
-  recurringTransaction   RecurringTransaction? @relation(fields: [recurringTransactionId], references: [id])
-  subCategory            SubCategory?          @relation(fields: [subCategoryId], references: [id])
-  user                   User                  @relation(fields: [userId], references: [id])
+
+  budget               Budget?               @relation(fields: [budgetId], references: [id])
+  category             Category?             @relation(fields: [categoryId], references: [id])
+  recurringTransaction RecurringTransaction? @relation(fields: [recurringTransactionId], references: [id])
+  subCategory          SubCategory?          @relation(fields: [subCategoryId], references: [id])
+  user                 User                  @relation(fields: [userId], references: [id])
+  bankAccount          BankAccount?          @relation(fields: [bankAccountId], references: [id])
 
   @@index([userId])
-  @@index([bankAccountId])
   @@index([categoryId])
   @@index([date])
 }
@@ -144,24 +143,28 @@ model Budget {
 }
 
 model RecurringTransaction {
-  id            String             @id @default(uuid())
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
   amount        Decimal            @db.Decimal(65, 4)
   frequency     RecurringFrequency
-  description   String?
   startDate     DateTime
   endDate       DateTime?
-  status        TransactionStatus  @default(PENDING)
   lastProcessed DateTime?
+  status        TransactionStatus  @default(PENDING)
+  description   String?
   userId        String
+  bankAccountId String?
   categoryId    String?
+  subCategoryId String?
   isActive      Boolean            @default(true)
-  createdAt     DateTime           @default(now())
-  updatedAt     DateTime           @updatedAt
-  bankAccountId String
-  bankAccount   BankAccount        @relation(fields: [bankAccountId], references: [id])
-  category      Category?          @relation(fields: [categoryId], references: [id])
-  user          User               @relation(fields: [userId], references: [id])
-  transactions  Transaction[]
+
+  bankAccount  BankAccount?  @relation(fields: [bankAccountId], references: [id])
+  category     Category?     @relation(fields: [categoryId], references: [id])
+  subCategory  SubCategory?  @relation(fields: [subCategoryId], references: [id])
+  user         User          @relation(fields: [userId], references: [id])
+  transactions Transaction[]
 
   @@index([userId, frequency])
 }
@@ -330,7 +333,7 @@ enum AlertChannel {
 }
 
 model Investment {
-  id            String        @id @default(uuid())
+  id            String         @id @default(uuid())
   name          String
   type          InvestmentType
   symbol        String?
@@ -354,33 +357,33 @@ model Investment {
 }
 
 model Goal {
-  id          String    @id @default(uuid())
-  name        String
-  targetAmount Decimal   @db.Decimal(65, 4)
-  targetDate  DateTime
-  userId      String
-  description String?
-  isActive    Boolean   @default(true)
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-  user        User      @relation(fields: [userId], references: [id])
+  id           String   @id @default(uuid())
+  name         String
+  targetAmount Decimal  @db.Decimal(65, 4)
+  targetDate   DateTime
+  userId       String
+  description  String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  user         User     @relation(fields: [userId], references: [id])
 
   @@index([userId, isActive])
 }
 
 model Asset {
-  id           String     @id @default(uuid())
-  name         String
-  type         AssetType
-  currentValue Decimal    @db.Decimal(65, 4)
+  id            String    @id @default(uuid())
+  name          String
+  type          AssetType
+  currentValue  Decimal   @db.Decimal(65, 4)
   purchaseValue Decimal   @db.Decimal(65, 4)
-  purchaseDate DateTime
-  userId       String
-  description  String?
-  notes        String?
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
-  user         User       @relation(fields: [userId], references: [id])
+  purchaseDate  DateTime
+  userId        String
+  description   String?
+  notes         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  user          User      @relation(fields: [userId], references: [id])
 
   @@index([userId, type])
 }

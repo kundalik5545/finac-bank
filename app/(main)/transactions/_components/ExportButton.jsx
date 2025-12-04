@@ -1,10 +1,10 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
 import { Download, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useSearchParams } from "next/navigation";
+import { Button } from "@/components/ui/button";
 
 export function ExportButton() {
   const [isExporting, setIsExporting] = useState(false);
@@ -19,7 +19,9 @@ export function ExportButton() {
         params.append(key, value);
       });
 
-      const response = await fetch(`/api/transactions/export?${params.toString()}`);
+      const response = await fetch(
+        `/api/transactions/export?${params.toString()}`
+      );
 
       if (!response.ok) {
         const error = await response.json();
@@ -31,7 +33,7 @@ export function ExportButton() {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      
+
       // Get filename from Content-Disposition header or use default
       const contentDisposition = response.headers.get("Content-Disposition");
       let filename = "transactions.csv";
@@ -41,7 +43,7 @@ export function ExportButton() {
           filename = filenameMatch[1];
         }
       }
-      
+
       a.download = filename;
       document.body.appendChild(a);
       a.click();
@@ -58,11 +60,7 @@ export function ExportButton() {
   };
 
   return (
-    <Button
-      onClick={handleExport}
-      disabled={isExporting}
-      variant="outline"
-    >
+    <Button onClick={handleExport} disabled={isExporting} variant="outline">
       {isExporting ? (
         <>
           <Loader2 className="w-4 h-4 mr-2 animate-spin" />
@@ -77,4 +75,3 @@ export function ExportButton() {
     </Button>
   );
 }
-
